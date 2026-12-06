@@ -7,4 +7,7 @@ joblib>=1.3
 matplotlib>=3.8
 seaborn>=0.13
 pytest>=8.0
-# added in the next stages: torch (CNN), fastapi + uvicorn (API)
+torch>=2.2          # character CNN (CPU build is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu)
+ipykernel>=6.29
+nbformat>=5.9
+# added in the next stage: fastapi + uvicorn (API)
