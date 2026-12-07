@@ -66,6 +66,9 @@ def main():
             "test_tuned": {v: metrics_at(y[te][m], p_te[m], thr) for v, m in views.items()},
         }
         preds[name] = p_te
+        if name == "LightGBM":   # portable export for the API (no pickle / version coupling)
+            model.booster_.save_model(str(ART / "lightgbm_model.txt"))
+            json.dump({"features": cols, "threshold": thr}, open(ART / "lightgbm_meta.json", "w"))
         joblib.dump({"model": model, "features": cols, "threshold": thr}, ART / f"{name.split(' (')[0].split(':')[0].lower().replace(' ', '_')}{'_noshortcut' if 'no shortcut' in name else ''}.joblib")
         t = results[name]["test"]
         print(f"{name:30s} full F1={t['full']['f1']:.4f} AUC={t['full']['roc_auc']:.4f} | "

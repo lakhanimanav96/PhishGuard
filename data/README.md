@@ -6,3 +6,8 @@
 
 **Label convention:** raw `ClassLabel` 0 = malicious, 1 = legitimate. The pipeline uses `is_malicious = 1 - ClassLabel`.
 See `notebooks/01_data_exploration.ipynb` for the audit that motivates the grouped split and the stress test.
+
+## Dataset notes (from the audit)
+* 101,219 rows, 1 missing label and 346 duplicate URLs -> 100,872 after cleaning (62.9% malicious).
+* Legitimate URLs are 98.9% bare homepages; 99.2% start with `www.`. Malicious URLs are 77% raw-IP hosts (many malware payloads).
+* The CSV is not redistributed here; obtain LegitPhish from its original source and check its license.

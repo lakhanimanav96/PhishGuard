@@ -44,3 +44,10 @@ def test_metrics_and_threshold():
     m = metrics_at(y, p, 0.5)
     assert (m["tp"], m["fp"], m["fn"], m["tn"]) == (1, 1, 1, 1)
     assert pick_threshold(y, p, target_recall=1.0) <= 0.4
+
+
+def test_strip_www_option():
+    tok = CharTokenizer(max_len=40, min_count=1, strip_www=True).fit(["https://www.a.com", "www.b.org"])
+    assert tok._prep("https://www.paypal.com") == "https://paypal.com"
+    assert tok._prep("http://wwwx.com/www.y") == "http://wwwx.com/www.y"     # only a leading 'www.' host label
+    assert tok._prep("WWW.Site.com") == "Site.com"

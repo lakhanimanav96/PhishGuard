@@ -19,7 +19,7 @@ from ml.training.train_classical import load
 
 ART, DOCS = Path("artifacts"), Path("docs"); DOCS.mkdir(exist_ok=True)
 MODELS = ["Baseline: depth-1 tree", "Logistic Regression", "Random Forest", "LightGBM",
-          "LightGBM (no shortcut feats)", "Char-CNN", "Char-CNN (scheme stripped)"]
+          "LightGBM (no shortcut feats)", "Char-CNN (raw URL)", "Char-CNN", "Char-CNN (scheme + www stripped)"]
 N_BOOT, SEED = 300, 0
 
 
@@ -61,18 +61,18 @@ def main():
 
     # ---- figure
     short = {"Baseline: depth-1 tree": "Depth-1 tree", "Logistic Regression": "LogReg", "Random Forest": "RF", "LightGBM": "LGBM",
-             "LightGBM (no shortcut feats)": "LGBM\nno-shortcut", "Char-CNN": "CNN", "Char-CNN (scheme stripped)": "CNN\nno-scheme"}
-    fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+             "LightGBM (no shortcut feats)": "LGBM\nno-shortcut", "Char-CNN (raw URL)": "CNN\nraw URL", "Char-CNN": "CNN\n(www off)", "Char-CNN (scheme + www stripped)": "CNN\nno scheme"}
+    fig, ax = plt.subplots(1, 2, figsize=(15, 4.8))
     for k, (v, ttl) in enumerate([("full", "Full test set (n=%d)" % views["full"].sum()), ("shortcut_breakers", "Shortcut-breaker stress set (n=%d)" % views["shortcut_breakers"].sum())]):
         s = T[T.view == v].set_index("model").loc[MODELS]
-        ax[k].bar(range(len(MODELS)), s.f1, yerr=[s.f1 - s.f1_lo, s.f1_hi - s.f1], capsize=3, color=["#999", "#4c72b0", "#4c72b0", "#4c72b0", "#8fa8d0", "#c44e52", "#e0a3a5"])
+        ax[k].bar(range(len(MODELS)), s.f1, yerr=[s.f1 - s.f1_lo, s.f1_hi - s.f1], capsize=3, color=["#999", "#4c72b0", "#4c72b0", "#4c72b0", "#8fa8d0", "#e0a3a5", "#c44e52", "#d98a8f"])
         ax[k].set_xticks(range(len(MODELS))); ax[k].set_xticklabels([short[m] for m in MODELS], fontsize=8)
         ax[k].set_title(ttl); ax[k].set_ylabel("F1 (malicious = positive)")
         ax[k].set_ylim(0.99 if v == "full" else 0.2, 1.0005 if v == "full" else 1.0)
     fig.suptitle("F1 with 95% domain-clustered bootstrap CIs", y=1.02); plt.tight_layout(); plt.savefig(DOCS / "model_comparison.png", dpi=130, bbox_inches="tight"); plt.close()
 
     fig, ax = plt.subplots(figsize=(5.5, 5)); mk = views["shortcut_breakers"]
-    for m in ["Baseline: depth-1 tree", "Random Forest", "LightGBM", "Char-CNN", "Char-CNN (scheme stripped)"]:
+    for m in ["Baseline: depth-1 tree", "Random Forest", "LightGBM", "Char-CNN (raw URL)", "Char-CNN", "Char-CNN (scheme + www stripped)"]:
         fpr, tpr, _ = roc_curve(y[mk], P[m].to_numpy()[mk]); ax.plot(fpr, tpr, label=f"{short[m].replace(chr(10), ' ')}")
     ax.plot([0, 1], [0, 1], "k:", lw=.8); ax.set_xlabel("False-positive rate"); ax.set_ylabel("True-positive rate"); ax.legend(fontsize=8)
     ax.set_title("ROC on shortcut-breaker stress set"); plt.savefig(DOCS / "roc_breakers.png", dpi=130, bbox_inches="tight"); plt.close()

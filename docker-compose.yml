@@ -1,0 +1,8 @@
+services:
+  phishguard:
+    build: .
+    ports:
+      - "8000:7860"        # open http://localhost:8000
+    environment:
+      PHISHGUARD_THREADS: "2"
+    restart: unless-stopped

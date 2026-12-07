@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -10,17 +11,20 @@ import torch
 import torch.nn as nn
 
 PAD, UNK = 0, 1
+_WWW = re.compile(r"^((?:[a-zA-Z][a-zA-Z0-9+.\-]*://)?)www\.", re.I)
 
 
 class CharTokenizer:
     """Maps URL characters to integer ids. Fit on TRAIN URLs only."""
 
-    def __init__(self, max_len: int = 200, min_count: int = 5, strip_scheme: bool = False):
-        self.max_len, self.min_count, self.strip_scheme = max_len, min_count, strip_scheme
+    def __init__(self, max_len: int = 200, min_count: int = 5, strip_scheme: bool = False, strip_www: bool = False):
+        self.max_len, self.min_count, self.strip_scheme, self.strip_www = max_len, min_count, strip_scheme, strip_www
         self.char2id: dict[str, int] = {}
 
     def _prep(self, url: str) -> str:
         url = str(url).strip()
+        if self.strip_www:   # 99% of legitimate training URLs start with 'www.' -> shortcut; remove it
+            url = _WWW.sub(r"\1", url)
         if self.strip_scheme and "://" in url:
             url = url.split("://", 1)[1]
         return url
@@ -44,12 +48,12 @@ class CharTokenizer:
 
     def save(self, path) -> None:
         Path(path).write_text(json.dumps({"max_len": self.max_len, "min_count": self.min_count,
-                                          "strip_scheme": self.strip_scheme, "char2id": self.char2id}))
+                                          "strip_scheme": self.strip_scheme, "strip_www": self.strip_www, "char2id": self.char2id}))
 
     @classmethod
     def load(cls, path) -> "CharTokenizer":
         d = json.loads(Path(path).read_text())
-        t = cls(d["max_len"], d["min_count"], d["strip_scheme"]); t.char2id = d["char2id"]
+        t = cls(d["max_len"], d["min_count"], d["strip_scheme"], d.get("strip_www", False)); t.char2id = d["char2id"]
         return t
 
 

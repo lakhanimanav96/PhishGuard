@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+data
+notebooks
+tests
+deploy
+frontend/node_modules
+frontend/dist
+artifacts/*.joblib
+artifacts/*_ckpt.pt
+artifacts/test_predictions_*.csv
+artifacts/*_testpred.npy
+docs/screenshots

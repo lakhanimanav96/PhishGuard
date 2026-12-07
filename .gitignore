@@ -1,8 +1,17 @@
 __pycache__/
-.ipynb_checkpoints/
 *.pyc
+.ipynb_checkpoints/
+.pytest_cache/
 .venv/
+.DS_Store
+node_modules/
+frontend/dist/
+# data (download separately, see data/README.md)
 data/raw/*.csv
 data/processed/
+# heavy / regenerable model artifacts (small serving artifacts ARE committed)
 artifacts/*.joblib
-.DS_Store
+artifacts/*_ckpt.pt
+artifacts/test_predictions_*.csv
+artifacts/*_testpred.npy
+artifacts/*_result.json

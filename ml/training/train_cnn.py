@@ -17,6 +17,12 @@ from ml.training.train_classical import load
 
 ART = Path("artifacts")
 SEED = 42
+# tag -> (display name, strip_scheme, strip_www)
+VARIANTS = {
+    "cnn_raw": ("Char-CNN (raw URL)", False, False),            # sees 'www.' -> exploits the shortcut
+    "cnn": ("Char-CNN", False, True),                            # main model: leading 'www.' removed
+    "cnn_noscheme": ("Char-CNN (scheme + www stripped)", True, True),
+}
 
 
 def bucketed_batches(lens: np.ndarray, bs: int, rng: np.random.Generator):
@@ -29,11 +35,11 @@ def bucketed_batches(lens: np.ndarray, bs: int, rng: np.random.Generator):
     return [batches[k] for k in rng.permutation(len(batches))]
 
 
-def train_one(name: str, strip_scheme: bool, epochs: int, patience: int, df, X, views_mask, budget: float = 1e9):
+def train_one(name: str, tag: str, strip_scheme: bool, strip_www: bool, epochs: int, patience: int, df, X, views_mask, budget: float = 1e9):
     torch.manual_seed(SEED); np.random.seed(SEED); torch.set_num_threads(max(1, torch.get_num_threads()))
     tr, va, te = (df.split == s for s in ("train", "val", "test"))
     y = df["is_malicious"].to_numpy(np.float32)
-    tok = CharTokenizer(max_len=200, strip_scheme=strip_scheme).fit(df.loc[tr, "url"])
+    tok = CharTokenizer(max_len=200, strip_scheme=strip_scheme, strip_www=strip_www).fit(df.loc[tr, "url"])
     enc = {k: tok.encode(df.loc[m, "url"].tolist()) for k, m in (("tr", tr), ("va", va), ("te", te))}
     ytr, yva = y[tr.to_numpy()], y[va.to_numpy()]
     model = URLCharCNN(tok.vocab_size)
@@ -41,7 +47,7 @@ def train_one(name: str, strip_scheme: bool, epochs: int, patience: int, df, X, 
     loss_fn = nn.BCEWithLogitsLoss()
     xtr, ytr_t = torch.from_numpy(enc["tr"]), torch.from_numpy(ytr)
     lens = (enc["tr"] != 0).sum(1); rng = np.random.default_rng(SEED)
-    tag = "cnn_noscheme" if strip_scheme else "cnn"; ckpt = ART / f"{tag}_ckpt.pt"
+    ckpt = ART / f"{tag}_ckpt.pt"
     best, best_state, bad, hist, start_ep = 1e9, None, 0, [], 1
     if ckpt.exists():                                    # resume after an interrupted run
         c = torch.load(ckpt, weights_only=False)
@@ -85,19 +91,19 @@ def train_one(name: str, strip_scheme: bool, epochs: int, patience: int, df, X, 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--epochs", type=int, default=12)
-    ap.add_argument("--patience", type=int, default=3); ap.add_argument("--budget", type=float, default=1e9, help="seconds; stop & resume later"); ap.add_argument("--variants", default="cnn,cnn_noscheme")
+    ap.add_argument("--patience", type=int, default=3); ap.add_argument("--budget", type=float, default=1e9, help="seconds; stop & resume later"); ap.add_argument("--variants", default="cnn_raw,cnn,cnn_noscheme")
     a = ap.parse_args()
     df, X = load(); te = df.split == "test"; y = df["is_malicious"]
     views = {"full": np.ones(te.sum(), bool), "no_raw_ip": (X.loc[te, "has_ip_address"] == 0).to_numpy(),
              "shortcut_breakers": (df.loc[te, "has_path"] != y[te]).to_numpy()}
     results, preds = {}, pd.read_csv(ART / "test_predictions_classical.csv")
     for v in a.variants.split(","):
-        name = {"cnn": "Char-CNN", "cnn_noscheme": "Char-CNN (scheme stripped)"}[v]
+        name, strip_scheme, strip_www = VARIANTS[v]
         rf, pf = ART / f"{v}_result.json", ART / f"{v}_testpred.npy"
         if rf.exists() and pf.exists():                       # finished in an earlier (time-sliced) run
             results[name], preds[name] = json.load(open(rf)), np.load(pf)
         else:
-            res, p = train_one(name, v == "cnn_noscheme", a.epochs, a.patience, df, X, views, a.budget)
+            res, p = train_one(name, v, strip_scheme, strip_www, a.epochs, a.patience, df, X, views, a.budget)
             if res is None:
                 return
             json.dump(res, open(rf, "w"), indent=2, default=float); np.save(pf, p)

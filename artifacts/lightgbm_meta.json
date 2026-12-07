@@ -1,0 +1,1 @@
+{"features": ["url_length", "has_ip_address", "dot_count", "https_flag", "url_entropy", "token_count", "subdomain_count", "query_param_count", "tld_length", "path_length", "has_hyphen_in_domain", "number_of_digits", "tld_popularity", "suspicious_file_extension", "domain_name_length", "percentage_numeric_chars"], "threshold": 0.9980537808035704}
